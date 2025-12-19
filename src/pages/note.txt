@@ -1,0 +1,121 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+
+export default function CustomerDashboard() {
+  const navigate = useNavigate();
+  const [books, setBooks] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [message, setMessage] = useState("");
+
+  // Simple authentication simulation (replace with real auth)
+//   useEffect(() => {
+//     const role = sessionStorage.getItem("role"); // set on login
+//     if (!role || role !== "member") {
+//       navigate("/"); // redirect if not logged in
+//     } else {
+//       fetchBooks();
+//     }
+//   }, [navigate]);
+
+//   const fetchBooks = async () => {
+//     try {
+//       const res = await axios.get("http://localhost:5000/api/books");
+//       setBooks(res.data);
+//     } catch (err) {
+//       console.error(err);
+//     }
+//   };
+
+  const handleRent = async (isbn) => {
+    try {
+      const res = await axios.post("http://localhost:5000/api/transactions/rent", {
+        isbn,
+        member_id: sessionStorage.getItem("member_id"),
+      });
+      setMessage(res.data.message);
+    } catch (err) {
+      setMessage("Failed to apply for rent.");
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.clear();
+    navigate("/");
+  };
+
+  const filteredBooks = books.filter(
+    (book) =>
+      book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      book.author.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      {/* Menu / Navbar */}
+      <nav className="bg-white shadow-md p-4 flex items-center justify-between relative">
+  {/* Left: Logo */}
+  <div className="flex items-center gap-2">
+    <img
+      src="/logo.png" // replace with your logo path
+      alt="Logo"
+      className="h-8 w-8 sm:h-10 sm:w-10"
+    />
+    <span className="font-bold text-lg sm:text-xl">Book Rental</span>
+  </div>
+
+  {/* Center: Page Title */}
+  <h1 className="absolute left-1/2 transform -translate-x-1/2 text-lg sm:text-xl font-bold truncate max-w-[60%] text-center">
+    Customer Dashboard
+  </h1>
+
+  {/* Right: Logout */}
+  <div>
+    <button
+      onClick={handleLogout}
+      className="text-blue-600 text-sm sm:text-base hover:underline"
+    >
+      Logout
+    </button>
+  </div>
+</nav>
+
+
+      <div className="p-6">
+        <input
+          type="text"
+          placeholder="Search books by title or author"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full md:w-1/2 p-2 mb-4 border rounded-xl"
+        />
+
+        {message && <p className="text-green-600 mb-4">{message}</p>}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {filteredBooks.map((book) => (
+            <div
+              key={book.isbn}
+              className="bg-white shadow-lg rounded-2xl p-4 flex flex-col justify-between"
+            >
+              <div>
+                <h2 className="font-bold text-lg">{book.title}</h2>
+                <p className="text-gray-600">Author: {book.author}</p>
+                <p className="text-gray-500">Status: {book.status}</p>
+              </div>
+
+              {book.status === "available" && (
+                <button
+                  className="mt-4 w-full py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
+                  onClick={() => handleRent(book.isbn)}
+                >
+                  Apply for Rent
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
